@@ -1403,6 +1403,18 @@ function showScreen(n) {
 }
 navBtns.forEach((b) => { b.addEventListener('click', () => showScreen(parseInt(b.dataset.screen, 10))); });
 
+/* Secours JS pour l'invite de rotation : certains navigateurs mobiles ne
+   réévaluent pas la media query CSS à la rotation. Le style inline prime. */
+const rotateHint = document.getElementById('rotate-hint');
+function checkOrientation() {
+  const portrait = window.matchMedia('(orientation: portrait)').matches;
+  const narrow = Math.min(window.innerWidth, window.innerHeight) <= 900;
+  rotateHint.style.display = (portrait && narrow) ? 'flex' : 'none';
+}
+window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
+window.addEventListener('resize', checkOrientation);
+checkOrientation();
+
 /* ====================== PLEIN ÉCRAN ====================== */
 const btnFs = document.getElementById('btn-fullscreen');
 btnFs.onclick = () => {
