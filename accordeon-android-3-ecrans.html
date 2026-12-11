@@ -153,7 +153,7 @@ input[type="file"],select{width:100%}
 </head>
 <body>
 <div id="overlay"><div id="ov-mes">Mesure 1</div><div id="ov-beat">1</div></div>
-<div id="rotate-hint"><div class="big">🔄</div><div>Tournez l'appareil en <b>paysage</b><br>pour utiliser l'accordéon.</div></div>
+<div id="rotate-hint"><div class="big">🔄</div><div>Tournez l'appareil en <b>paysage</b><br>pour utiliser l'accordéon.</div><button id="rotate-dismiss" style="margin-top:8px">J'ai tourné l'appareil ▸</button></div>
 <h1>Accordéon Chromatique MIDI — C-Griff &amp; 96 Basses</h1>
 
 <nav id="nav">
@@ -1414,6 +1414,9 @@ function checkOrientation() {
 window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 window.addEventListener('resize', checkOrientation);
 checkOrientation();
+document.getElementById('rotate-dismiss').addEventListener('click', () => {
+  rotateHint.style.display = 'none';
+});
 
 /* ====================== PLEIN ÉCRAN ====================== */
 const btnFs = document.getElementById('btn-fullscreen');
