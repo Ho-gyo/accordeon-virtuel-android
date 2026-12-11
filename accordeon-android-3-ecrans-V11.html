@@ -1448,6 +1448,16 @@ async function toggleOrientationLock() {
   }
 }
 btnOrient.onclick = toggleOrientationLock;
+
+/* Verrouillage automatique en paysage au premier toucher (le navigateur
+   exige un geste utilisateur pour screen.orientation.lock) */
+let autoLockDone = false;
+document.addEventListener('pointerdown', () => {
+  if (autoLockDone) return;
+  autoLockDone = true;
+  const t = screen.orientation && screen.orientation.type;
+  if (!(t && t.startsWith('landscape'))) toggleOrientationLock();
+});
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
     screen.orientation.unlock().catch(() => {});
