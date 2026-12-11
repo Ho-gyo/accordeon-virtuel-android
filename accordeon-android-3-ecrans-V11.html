@@ -149,6 +149,8 @@ input[type="file"],select{width:100%}
 /* --- Bouton plein écran --- */
 #btn-fullscreen{position:fixed;right:14px;bottom:76px;z-index:1100;width:46px;height:46px;border-radius:50%;font-size:1.25rem;display:flex;align-items:center;justify-content:center;padding:0;background:#3d3d4e;box-shadow:0 4px 12px rgba(0,0,0,0.55)}
 #btn-fullscreen:hover{background:#4d4d60}
+#btn-orient{position:fixed;left:14px;bottom:76px;z-index:1100;width:46px;height:46px;border-radius:50%;font-size:1.15rem;display:flex;align-items:center;justify-content:center;padding:0;background:#3d3d4e;box-shadow:0 4px 12px rgba(0,0,0,0.55);border:1px solid #555;color:#fff;cursor:pointer}
+#btn-orient.locked{background:#007bff;border-color:#007bff}
 </style>
 </head>
 <body>
@@ -298,6 +300,7 @@ input[type="file"],select{width:100%}
   </div>
 </section>
 
+<button id="btn-orient" title="Verrouiller l'affichage en paysage">📱</button>
 <button id="btn-fullscreen" title="Plein écran (ou Échap pour quitter)">⛶</button>
 
 <script>
@@ -1420,6 +1423,39 @@ document.getElementById('rotate-dismiss').addEventListener('click', () => {
 });
 
 /* ====================== PLEIN ÉCRAN ====================== */
+/* Verrouillage paysage au niveau navigateur (indépendant du réglage système) */
+const btnOrient = document.getElementById('btn-orient');
+async function toggleOrientationLock() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      if (screen.orientation.type && screen.orientation.type.startsWith('landscape')) {
+        await screen.orientation.unlock();
+        btnOrient.classList.remove('locked');
+        btnOrient.textContent = '📱';
+      } else {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen().catch(() => {});
+        }
+        await screen.orientation.lock('landscape');
+        btnOrient.classList.add('locked');
+        btnOrient.textContent = '🔒';
+      }
+    } else {
+      setStatus("Verrouillage paysage non supporté par ce navigateur : activez la rotation auto du système.");
+    }
+  } catch (err) {
+    setStatus("Verrouillage paysage refusé : activez la rotation auto du système (réglages rapides).");
+  }
+}
+btnOrient.onclick = toggleOrientationLock;
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+    screen.orientation.unlock().catch(() => {});
+    btnOrient.classList.remove('locked');
+    btnOrient.textContent = '📱';
+  }
+});
+
 const btnFs = document.getElementById('btn-fullscreen');
 btnFs.onclick = () => {
   if (document.fullscreenElement) {
