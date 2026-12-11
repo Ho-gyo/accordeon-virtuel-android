@@ -244,9 +244,10 @@ input[type="file"],select{width:100%}
 
     <div class="box">
       <span class="box-title">Zoom affichage (<span id="zoom-val" style="color:#fff">100%</span>)</span>
-      <button id="zoom-minus" style="flex:1">−</button>
-      <button id="zoom-reset" style="flex:1">Auto</button>
-      <button id="zoom-plus" style="flex:1">+</button>
+      <button id="zoom-minus">−</button>
+      <button id="zoom-reset">Auto</button>
+      <button id="zoom-plus">+</button>
+      <input type="range" id="zoom-slider" min="35" max="150" step="5" value="100" style="width:100%;margin-top:4px">
     </div>
 
     <div class="legend">
@@ -1416,20 +1417,24 @@ function showScreen(n) {
 /* ================== ZOOM D'AFFICHAGE (ajustement auto) ================== */
 let zoomLevel = 1;
 const zoomVal = document.getElementById('zoom-val');
+const zoomSlider = document.getElementById('zoom-slider');
 function applyZoom(z) {
   zoomLevel = Math.max(0.35, Math.min(1.5, z));
   document.body.style.zoom = zoomLevel;
   zoomVal.textContent = Math.round(zoomLevel * 100) + '%';
+  zoomSlider.value = Math.round(zoomLevel * 100);
 }
+/* Ajustement auto basé sur la LARGEUR (le défilement vertical reste possible),
+   avec un minimum de 50 % pour garder l'affichage lisible */
 function autoFitZoom() {
   document.body.style.zoom = 1;
   const w = Math.max(document.body.scrollWidth, 320);
-  const h = Math.max(document.body.scrollHeight, 240);
-  applyZoom(Math.min(window.innerWidth / w, window.innerHeight / h, 1));
+  applyZoom(Math.max(0.5, Math.min(1, window.innerWidth / w)));
 }
 document.getElementById('zoom-minus').onclick = () => applyZoom(zoomLevel - 0.1);
 document.getElementById('zoom-plus').onclick = () => applyZoom(zoomLevel + 0.1);
 document.getElementById('zoom-reset').onclick = autoFitZoom;
+zoomSlider.oninput = (e) => applyZoom(parseInt(e.target.value, 10) / 100);
 window.addEventListener('orientationchange', () => setTimeout(autoFitZoom, 250));
 autoFitZoom();
 navBtns.forEach((b) => { b.addEventListener('click', () => showScreen(parseInt(b.dataset.screen, 10))); });
