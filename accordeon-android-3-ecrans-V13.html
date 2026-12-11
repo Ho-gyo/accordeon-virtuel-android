@@ -149,7 +149,7 @@ input[type="file"],select{width:100%}
 /* --- Bouton plein écran --- */
 #btn-fullscreen{position:fixed;right:14px;bottom:76px;z-index:1100;width:46px;height:46px;border-radius:50%;font-size:1.25rem;display:flex;align-items:center;justify-content:center;padding:0;background:#3d3d4e;box-shadow:0 4px 12px rgba(0,0,0,0.55)}
 #btn-fullscreen:hover{background:#4d4d60}
-#btn-orient{position:fixed;left:14px;bottom:76px;z-index:1100;width:46px;height:46px;border-radius:50%;font-size:1.15rem;display:flex;align-items:center;justify-content:center;padding:0;background:#3d3d4e;box-shadow:0 4px 12px rgba(0,0,0,0.55);border:1px solid #555;color:#fff;cursor:pointer}
+#btn-orient{position:fixed;left:14px;bottom:76px;z-index:2100;width:46px;height:46px;border-radius:50%;font-size:1.15rem;display:flex;align-items:center;justify-content:center;padding:0;background:#3d3d4e;box-shadow:0 4px 12px rgba(0,0,0,0.55);border:1px solid #555;color:#fff;cursor:pointer}
 #btn-orient.locked{background:#007bff;border-color:#007bff}
 </style>
 </head>
@@ -1453,6 +1453,10 @@ window.addEventListener('resize', checkOrientation);
 checkOrientation();
 document.getElementById('rotate-dismiss').addEventListener('click', () => {
   rotateHint.style.display = 'none';
+  /* Tenter aussi le verrouillage paysage : ainsi, même bloqué en portrait
+     système, un toucher sur ce bouton peut passer l'appli en paysage */
+  const t = screen.orientation && screen.orientation.type;
+  if (!(t && t.startsWith('landscape'))) toggleOrientationLock();
 });
 
 /* ====================== PLEIN ÉCRAN ====================== */
