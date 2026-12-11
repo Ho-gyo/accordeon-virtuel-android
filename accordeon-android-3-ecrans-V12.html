@@ -242,6 +242,13 @@ input[type="file"],select{width:100%}
       </div>
     </div>
 
+    <div class="box">
+      <span class="box-title">Zoom affichage (<span id="zoom-val" style="color:#fff">100%</span>)</span>
+      <button id="zoom-minus" style="flex:1">−</button>
+      <button id="zoom-reset" style="flex:1">Auto</button>
+      <button id="zoom-plus" style="flex:1">+</button>
+    </div>
+
     <div class="legend">
       <span><i class="dot" style="background:var(--rh)"></i>Main Droite (Piste 1)</span>
       <span><i class="dot" style="background:var(--bass)"></i>Basses (Piste 2)</span>
@@ -1403,7 +1410,28 @@ function showScreen(n) {
   screens.forEach((s, i) => s.classList.toggle('active', i === n));
   navBtns.forEach((b, i) => b.classList.toggle('active', i === n));
   window.scrollTo(0, 0);
+  autoFitZoom();
 }
+
+/* ================== ZOOM D'AFFICHAGE (ajustement auto) ================== */
+let zoomLevel = 1;
+const zoomVal = document.getElementById('zoom-val');
+function applyZoom(z) {
+  zoomLevel = Math.max(0.35, Math.min(1.5, z));
+  document.body.style.zoom = zoomLevel;
+  zoomVal.textContent = Math.round(zoomLevel * 100) + '%';
+}
+function autoFitZoom() {
+  document.body.style.zoom = 1;
+  const w = Math.max(document.body.scrollWidth, 320);
+  const h = Math.max(document.body.scrollHeight, 240);
+  applyZoom(Math.min(window.innerWidth / w, window.innerHeight / h, 1));
+}
+document.getElementById('zoom-minus').onclick = () => applyZoom(zoomLevel - 0.1);
+document.getElementById('zoom-plus').onclick = () => applyZoom(zoomLevel + 0.1);
+document.getElementById('zoom-reset').onclick = autoFitZoom;
+window.addEventListener('orientationchange', () => setTimeout(autoFitZoom, 250));
+autoFitZoom();
 navBtns.forEach((b) => { b.addEventListener('click', () => showScreen(parseInt(b.dataset.screen, 10))); });
 
 /* Secours JS pour l'invite de rotation : certains navigateurs mobiles ne
