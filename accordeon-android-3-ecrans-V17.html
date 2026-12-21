@@ -1413,3 +1413,139 @@ function loop() {
     if (!ev.d) act++;
   });
 
+  if (act === 0 && songPos > currentMidi.duration) { stopMidi(); return; }
+  rafId = requestAnimationFrame(loop);
+}
+
+/* ====================== RACCOURCIS CLAVIER ====================== */
+document.addEventListener('keydown', (e) => {
+  if (!currentMidi) return;
+  if (e.target.tagName === 'INPUT' && e.target.type === 'file') return;
+
+  if (e.code === 'Space') { e.preventDefault(); (isPlaying || isCounting) ? pauseMidi() : onPlay(); }
+  if (e.code === 'Numpad0' || e.key === '0') { e.preventDefault(); stopMidi(); }
+  if (e.code === 'Numpad1') { e.preventDefault(); onSetA(); }
+  if (e.code === 'Numpad2') { e.preventDefault(); onSetB(); }
+  if (e.code === 'Numpad3') { e.preventDefault(); onToggleLoop(); }
+});
+
+/* ================== NAVIGATION 3 ÉCRANS (Android) ================== */
+const screens = document.querySelectorAll('.screen');
+const navBtns = document.querySelectorAll('.nav-btn');
+function showScreen(n) {
+  screens.forEach((s, i) => s.classList.toggle('active', i === n));
+  navBtns.forEach((b, i) => b.classList.toggle('active', i === n));
+  window.scrollTo(0, 0);
+  autoFitZoom();
+}
+
+/* ================== ZOOM D'AFFICHAGE (ajustement auto) ================== */
+let zoomLevel = 1;
+const zoomVal = document.getElementById('zoom-val');
+const zoomSlider = document.getElementById('zoom-slider');
+function applyZoom(z) {
+  zoomLevel = Math.max(0.35, Math.min(1.5, z));
+  document.body.style.zoom = zoomLevel;
+  zoomVal.textContent = Math.round(zoomLevel * 100) + '%';
+  zoomSlider.value = Math.round(zoomLevel * 100);
+}
+/* Ajustement auto basé sur la LARGEUR (le défilement vertical reste possible),
+   avec un minimum de 50 % pour garder l'affichage lisible */
+function autoFitZoom() {
+  document.body.style.zoom = 1;
+  const w = Math.max(document.body.scrollWidth, 320);
+  applyZoom(Math.max(0.5, Math.min(1, window.innerWidth / w)));
+}
+document.getElementById('zoom-minus').onclick = () => applyZoom(zoomLevel - 0.1);
+document.getElementById('zoom-plus').onclick = () => applyZoom(zoomLevel + 0.1);
+document.getElementById('zoom-reset').onclick = autoFitZoom;
+zoomSlider.oninput = (e) => applyZoom(parseInt(e.target.value, 10) / 100);
+window.addEventListener('orientationchange', () => setTimeout(autoFitZoom, 250));
+autoFitZoom();
+navBtns.forEach((b) => { b.addEventListener('click', () => showScreen(parseInt(b.dataset.screen, 10))); });
+
+/* Secours JS pour l'invite de rotation : certains navigateurs mobiles ne
+   réévaluent pas la media query CSS à la rotation. Le style inline prime. */
+const rotateHint = document.getElementById('rotate-hint');
+function checkOrientation() {
+  /* Ratio d'écran (fiable sur Android) : portrait si la hauteur dépasse la largeur */
+  const portrait = window.innerHeight > window.innerWidth;
+  const narrow = Math.min(window.innerWidth, window.innerHeight) <= 900;
+  rotateHint.style.display = (portrait && narrow) ? 'flex' : 'none';
+}
+window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
+window.addEventListener('resize', checkOrientation);
+checkOrientation();
+document.getElementById('rotate-dismiss').addEventListener('click', () => {
+  rotateHint.style.display = 'none';
+  /* Tenter aussi le verrouillage paysage : ainsi, même bloqué en portrait
+     système, un toucher sur ce bouton peut passer l'appli en paysage */
+  const t = screen.orientation && screen.orientation.type;
+  if (!(t && t.startsWith('landscape'))) toggleOrientationLock();
+});
+
+/* ====================== PLEIN ÉCRAN ====================== */
+/* Verrouillage paysage au niveau navigateur (indépendant du réglage système) */
+const btnOrient = document.getElementById('btn-orient');
+async function toggleOrientationLock() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      if (screen.orientation.type && screen.orientation.type.startsWith('landscape')) {
+        await screen.orientation.unlock();
+        btnOrient.classList.remove('locked');
+        btnOrient.textContent = '📱';
+      } else {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen().catch(() => {});
+        }
+        await screen.orientation.lock('landscape');
+        btnOrient.classList.add('locked');
+        btnOrient.textContent = '🔒';
+      }
+    } else {
+      setStatus("Verrouillage paysage non supporté par ce navigateur : activez la rotation auto du système.");
+    }
+  } catch (err) {
+    setStatus("Verrouillage paysage refusé : activez la rotation auto du système (réglages rapides).");
+  }
+}
+btnOrient.onclick = toggleOrientationLock;
+
+/* Verrouillage automatique en paysage au premier toucher (le navigateur
+   exige un geste utilisateur pour screen.orientation.lock) */
+/* V17 : reprise anticipee de l'AudioContext au premier toucher, pour eviter
+   le delai de demarrage audio au premier appui sur une touche. */
+document.addEventListener('pointerdown', () => {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}, { capture: true });
+
+let autoLockDone = false;
+document.addEventListener('pointerdown', () => {
+  if (autoLockDone) return;
+  autoLockDone = true;
+  const t = screen.orientation && screen.orientation.type;
+  if (!(t && t.startsWith('landscape'))) toggleOrientationLock();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+    screen.orientation.unlock().catch(() => {});
+    btnOrient.classList.remove('locked');
+    btnOrient.textContent = '📱';
+  }
+});
+
+const btnFs = document.getElementById('btn-fullscreen');
+btnFs.onclick = () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  btnFs.textContent = document.fullscreenElement ? '🗗' : '⛶';
+  btnFs.title = document.fullscreenElement ? 'Quitter le plein écran (Échap)' : 'Plein écran';
+});
+</script>
+</body>
+</html>
